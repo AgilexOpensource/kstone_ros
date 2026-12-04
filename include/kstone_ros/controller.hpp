@@ -188,6 +188,10 @@ public:
   /// Last command of the joints whose feedback group is attached; a detached group (e.g. an unplugged hand)
   /// gets no output while the other groups keep running.
   JointValues joint_command() const;
+  /// Attached feedback groups that hold a required joint (or the free root), newest snapshot: the groups a driver
+  /// must wait out before resuming output. A group with nothing to attach is omitted, because its stamp follows
+  /// the whole-robot state and therefore never goes stale.
+  std::vector<std::string> attached_groups() const;
   /// Module and port description published on the `discover` topic.
   Node discovery() const;
   /// Status document published on the `state` topic (modules, groups, outcomes, counters).
@@ -288,6 +292,8 @@ private:
   std::vector<std::size_t> joint_group_;
   std::size_t base_group_{std::size_t(-1)};
   std::vector<unsigned char> joint_groups_;
+  // Per engine feedback group: holds a required joint or the free root, so it can gate a resume.
+  std::vector<unsigned char> group_required_;
   std::vector<double> group_oldest_;
   std::uint64_t seen_attaches_{0};
   Eigen::Isometry3d base_feedback_pose_{Eigen::Isometry3d::Identity()};

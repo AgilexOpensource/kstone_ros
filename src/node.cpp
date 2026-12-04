@@ -499,18 +499,19 @@ private:
     if (base_command_pub_) base_command_pub_->publish(m);
     canonical_base_command_pub_->publish(m);
   }
-  // Resume only after every group detached, so output restarts via a fresh-feedback attach.
+  // Resume only after every group that can hold feedback detached, so output restarts via a fresh-feedback
+  // attach. Groups with nothing to attach are ignored: their stamp follows the whole-robot state and never
+  // goes stale, so waiting for them would never succeed.
   bool set_driver_io(bool enable, std::string &message) {
     if (!enable || driver_io_) {
       driver_io_ = enable;
       message = enable ? "driver io already enabled" : "driver io paused";
       return true;
     }
-    for (const auto &group : core_->snapshot().engine.groups)
-      if (group.attached) {
-        message = "feedback group '" + group.name + "' still attached; retry after it detaches";
-        return false;
-      }
+    for (const auto &name : core_->attached_groups()) {
+      message = "feedback group '" + name + "' still attached; retry after it detaches";
+      return false;
+    }
     driver_io_ = true;
     message = "driver io enabled; output resumes after fresh feedback reattaches";
     return true;

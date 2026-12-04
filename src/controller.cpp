@@ -253,6 +253,10 @@ Controller::Controller(const std::string &file, Options options)
     joint_groups_.assign(layout.names.size(), 0);
     for (const auto &j : joints_) { joint_group_.push_back(layout.joint_group[j.id]); joint_groups_[joint_group_.back()] = 1; }
     if (root_) base_group_ = layout.joint_group[root_->id];
+    group_required_.assign(layout.names.size(), 0);
+    for (std::size_t i = 0; i < joints_.size(); ++i)
+      if (required_[i]) group_required_[joint_group_[i]] = 1;
+    if (root_ && base_group_ < group_required_.size()) group_required_[base_group_] = 1;
   }
   for (const auto &m : engine_->modules().modules()) {
     auto info = std::make_shared<ModuleInfo>();
@@ -782,6 +786,12 @@ bool Controller::joints_synced() const {
   return true;
 }
 bool Controller::base_synced() const { return root_ && engine_->group_attached(base_group_); }
+std::vector<std::string> Controller::attached_groups() const {
+  std::vector<std::string> out; const auto &groups=snapshot().engine.groups;
+  for(std::size_t g=0;g<groups.size() && g<group_required_.size();++g)
+    if(group_required_[g] && groups[g].attached) out.push_back(groups[g].name);
+  return out;
+}
 Eigen::Isometry3d Controller::pose(const std::string &id,const std::string &name) const {
   const auto a=addresses_[input_index(id,name)]; const auto &p=port(id,name);
   if(p.type!=kstone::PortType::pose || p.frame.empty()) throw std::invalid_argument("pose target requires a frame");
